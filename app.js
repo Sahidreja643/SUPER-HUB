@@ -1,73 +1,104 @@
 
 import { APP_CONFIG } from "./config.js";
-import { initLanguage, changeLanguage, t } from "./js/language.js";
+import {
+  initLanguage,
+  changeLanguage
+} from "./js/language.js";
 
+// Telegram Mini App
 const telegram = window.Telegram?.WebApp;
 
 if (telegram) {
   telegram.ready();
   telegram.expand();
-  telegram.setHeaderColor("#100d1d");
-  telegram.setBackgroundColor("#100d1d");
+
+  if (typeof telegram.setHeaderColor === "function") {
+    telegram.setHeaderColor("#100d1d");
+  }
+
+  if (typeof telegram.setBackgroundColor === "function") {
+    telegram.setBackgroundColor("#100d1d");
+  }
 }
 
+// HTML element খোঁজার function
 const $ = (selector) => document.querySelector(selector);
+
+// Toast notification
+let toastTimer;
 
 function showToast(message) {
   const toast = $("#toast");
 
-  if (!toast) return;
+  if (!toast) {
+    console.log(message);
+    return;
+  }
 
   toast.textContent = message;
   toast.classList.add("show");
 
-  setTimeout(() => {
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(() => {
     toast.classList.remove("show");
   }, 2500);
 }
 
+// ব্যবহারকারীর নাম দেখানো
 function updateUser() {
   const user = telegram?.initDataUnsafe?.user;
+  const userName = $("#userName");
 
-  if (user) {
-    $("#userName").textContent =
+  if (userName && user) {
+    userName.textContent =
       user.first_name || "SUPER HUB User";
   }
 }
 
+// Category buttons
 function setupCategories() {
   document.querySelectorAll(".category-card").forEach((button) => {
     button.addEventListener("click", () => {
       const category = button.dataset.category;
+
+      if (!category) {
+        showToast("এই বিভাগের তথ্য পাওয়া যায়নি");
+        return;
+      }
 
       openCategory(category);
     });
   });
 }
 
+// Category open
 function openCategory(category) {
   const messages = {
-    ai: "AI Studio খুব শীঘ্রই আসছে!",
-    social: "Social বিভাগ খুব শীঘ্রই আসছে!",
-    community: "Community খুব শীঘ্রই আসছে!",
-    love: "Love & Status খুব শীঘ্রই আসছে!",
-    islamic: "Islamic Corner খুব শীঘ্রই আসছে!",
-    learn: "Learn & Earn খুব শীঘ্রই আসছে!",
-    quiz: "Quiz Zone খুব শীঘ্রই আসছে!",
-    video: "Entertainment খুব শীঘ্রই আসছে!",
-    tools: "Smart Tools খুব শীঘ্রই আসছে!",
-    profile: "Profile খুব শীঘ্রই আসছে!",
-    premium: "Premium খুব শীঘ্রই আসছে!",
-    admin: "Admin Panel খুব শীঘ্রই আসছে!"
+    ai: "AI Studio এখনো তৈরি করা হচ্ছে",
+    social: "Social বিভাগ এখনো তৈরি করা হচ্ছে",
+    community: "Community বিভাগ এখনো তৈরি করা হচ্ছে",
+    love: "Love & Status এখনো তৈরি করা হচ্ছে",
+    islamic: "Islamic Corner এখনো তৈরি করা হচ্ছে",
+    learn: "Learn & Earn এখনো তৈরি করা হচ্ছে",
+    quiz: "Quiz Zone এখনো তৈরি করা হচ্ছে",
+    video: "Entertainment এখনো তৈরি করা হচ্ছে",
+    tools: "Smart Tools এখনো তৈরি করা হচ্ছে",
+    profile: "Profile বিভাগ এখনো তৈরি করা হচ্ছে",
+    premium: "Premium বিভাগ এখনো তৈরি করা হচ্ছে",
+    admin: "Admin Panel এখনো তৈরি করা হচ্ছে"
   };
 
-  showToast(messages[category] || "Coming Soon!");
+  showToast(messages[category] || "এই বিভাগটি এখনো তৈরি করা হয়নি");
 }
 
+// Bottom navigation
 function setupNavigation() {
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.addEventListener("click", () => {
       const page = button.dataset.page;
+
+      if (!page) return;
 
       document.querySelectorAll(".nav-item").forEach((item) => {
         item.classList.remove("active");
@@ -76,46 +107,62 @@ function setupNavigation() {
       button.classList.add("active");
 
       if (page === "home") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        const messages = {
-          explore: "Explore বিভাগ শীঘ্রই আসছে!",
-          create: "Create বিভাগ শীঘ্রই আসছে!",
-          community: "Community বিভাগ শীঘ্রই আসছে!",
-          profile: "Profile বিভাগ শীঘ্রই আসছে!"
-        };
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
 
-        showToast(messages[page] || "Coming Soon!");
+        return;
       }
+
+      const messages = {
+        explore: "Explore বিভাগ এখনো তৈরি করা হচ্ছে",
+        create: "Create বিভাগ এখনো তৈরি করা হচ্ছে",
+        community: "Community বিভাগ এখনো তৈরি করা হচ্ছে",
+        profile: "Profile বিভাগ এখনো তৈরি করা হচ্ছে"
+      };
+
+      showToast(messages[page] || "এই পেজটি এখনো তৈরি করা হয়নি");
     });
   });
 }
 
+// Search
 function setupSearch() {
   const input = $("#searchInput");
   const button = $("#searchBtn");
 
+  if (!input || !button) {
+    console.warn("Search elements not found");
+    return;
+  }
+
   function search() {
-    const query = input.value.trim();
+    const query = input.value.trim().toLowerCase();
 
     if (!query) {
       showToast("কিছু লিখে সার্চ করুন");
       return;
     }
 
-    const cards = [...document.querySelectorAll(".category-card")];
+    const cards = [
+      ...document.querySelectorAll(".category-card")
+    ];
 
-    const matches = cards.filter((card) =>
-      card.textContent.toLowerCase().includes(query.toLowerCase())
-    );
+    let matchCount = 0;
 
     cards.forEach((card) => {
-      card.style.display = matches.includes(card) ? "flex" : "none";
+      const text = card.textContent.toLowerCase();
+      const matched = text.includes(query);
+
+      card.style.display = matched ? "" : "none";
+
+      if (matched) matchCount++;
     });
 
     showToast(
-      matches.length
-        ? matches.length + "টি বিভাগ পাওয়া গেছে"
+      matchCount > 0
+        ? matchCount + "টি বিভাগ পাওয়া গেছে"
         : "কোনো বিভাগ পাওয়া যায়নি"
     );
   }
@@ -123,55 +170,89 @@ function setupSearch() {
   button.addEventListener("click", search);
 
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") search();
+    if (event.key === "Enter") {
+      search();
+    }
   });
 
   input.addEventListener("input", () => {
     if (!input.value.trim()) {
       document.querySelectorAll(".category-card").forEach((card) => {
-        card.style.display = "flex";
+        card.style.display = "";
       });
     }
   });
 }
 
+// Language
 function setupLanguage() {
   const button = $("#languageBtn");
 
+  if (!button) {
+    console.warn("Language button not found");
+    return;
+  }
+
+  const languages = ["bn", "en", "hi"];
+
+  function updateLanguageButton(language) {
+    button.textContent =
+      language === "bn" ? "বাংলা" :
+      language === "en" ? "English" :
+      "हिन्दी";
+  }
+
+  const current =
+    localStorage.getItem("superhub_language") ||
+    APP_CONFIG.DEFAULT_LANGUAGE;
+
+  updateLanguageButton(current);
+
   button.addEventListener("click", () => {
-    const languages = ["bn", "en", "hi"];
+    const savedLanguage =
+      localStorage.getItem("superhub_language") ||
+      APP_CONFIG.DEFAULT_LANGUAGE;
 
-    const current = localStorage.getItem("superhub_language")
-      || APP_CONFIG.DEFAULT_LANGUAGE;
+    const currentIndex = languages.indexOf(savedLanguage);
+    const nextIndex = (currentIndex + 1) % languages.length;
+    const nextLanguage = languages[nextIndex];
 
-    const next = languages[
-      (languages.indexOf(current) + 1) % languages.length
-    ];
+    changeLanguage(nextLanguage);
 
-    changeLanguage(next);
-    button.textContent = next === "bn" ? "বাংলা"
-      : next === "en" ? "English" : "हिन्दी";
+    updateLanguageButton(nextLanguage);
 
     showToast("Language changed");
   });
 }
 
+// Notifications
 function setupNotifications() {
-  $("#notificationBtn").addEventListener("click", () => {
+  const button = $("#notificationBtn");
+
+  if (!button) return;
+
+  button.addEventListener("click", () => {
     showToast("এখনো কোনো নতুন নোটিফিকেশন নেই");
   });
 }
 
+// Quiz button
 function setupChallenge() {
-  $("#quizBtn").addEventListener("click", () => {
+  const button = $("#quizBtn");
+
+  if (!button) return;
+
+  button.addEventListener("click", () => {
     openCategory("quiz");
   });
 }
 
+// Start application
 async function startApp() {
   await initLanguage();
 
   updateUser();
+
   setupCategories();
   setupNavigation();
   setupSearch();
@@ -182,7 +263,9 @@ async function startApp() {
   console.log(APP_CONFIG.NAME + " started successfully");
 }
 
+// Application initialization
 startApp().catch((error) => {
   console.error("App startup error:", error);
   showToast("অ্যাপ চালু করতে সমস্যা হয়েছে");
 });
+    
