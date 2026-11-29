@@ -48,11 +48,10 @@ export async function signIn(email, password) {
       throw new Error("ইমেইল ও পাসওয়ার্ড দিন");
     }
 
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password
-      });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
 
     if (error) throw error;
 
@@ -114,10 +113,12 @@ export function listenAuthChanges(callback) {
 
   const { data } = supabase.auth.onAuthStateChange(
     (event, session) => {
-      callback(event, session);
+      if (typeof callback === "function") {
+        callback(event, session);
+      }
     }
   );
 
   return data.subscription;
-  }
-  
+      }
+     
